@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LsYrSNQA+A4T9O72f1/3WZiN2x8lGEQlVIXykR1vaMI='; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engagement Letter Generator</title>
+<style>
+  :root {
+    --app-bg: #e3e8ee;
+    --panel-bg: #ffffff;
+    --panel-text: #1d2733;
+    --panel-muted: #5d6b7a;
+    --field-bg: #f6f8fb;
+    --field-border: #c9d3de;
+    --panel-head: #243B53;
+    --ui-accent: #2E9C8F;
+    --ui-accent-text: #ffffff;
+    --total-bg: #243B53;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --app-bg: #11171e;
+      --panel-bg: #1a222c;
+      --panel-text: #e4eaf0;
+      --panel-muted: #9eacbb;
+      --field-bg: #222d3a;
+      --field-border: #364557;
+      --panel-head: #a9c4e2;
+      --ui-accent: #3fb8a9;
+      --ui-accent-text: #0b1a18;
+      --total-bg: #0f1a26;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--app-bg);
+    color: var(--panel-text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+  }
+  .app { display: grid; grid-template-columns: minmax(330px, 410px) 1fr; min-height: 100vh; }
+
+  /* ---------- Panel ---------- */
+  .panel {
+    background: var(--panel-bg);
+    border-right: 1px solid var(--field-border);
+    padding: 26px 24px 40px;
+    height: 100vh;
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+  }
+  .panel h1 { font-size: 1.2rem; margin: 0 0 14px; color: var(--panel-head); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--field-bg); border: 1px solid var(--field-border); border-radius: 8px; padding: 4px; margin-bottom: 20px; }
+  .tabs button {
+    font: inherit; font-weight: 600; font-size: 0.9rem;
+    border: 0; border-radius: 6px; padding: 8px; cursor: pointer;
+    background: transparent; color: var(--panel-muted);
+  }
+  .tabs button[aria-selected="true"] { background: var(--panel-bg); color: var(--panel-head); box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+
+  fieldset { border: 0; border-top: 2px solid var(--ui-accent); margin: 0 0 22px; padding: 12px 0 0; }
+  legend { font-weight: 700; color: var(--panel-head); padding: 0 8px 0 0; }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
+  .hint { font-weight: 400; color: var(--panel-muted); font-size: 0.8rem; }
+  p.hint { margin: 0 0 10px; }
+  input, select, textarea {
+    width: 100%; font: inherit; padding: 8px 10px;
+    border: 1px solid var(--field-border); border-radius: 6px;
+    background: var(--field-bg); color: var(--panel-text);
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  input[type="color"] { padding: 2px; height: 38px; cursor: pointer; }
+  input[type="checkbox"] { width: auto; margin: 0 8px 0 0; }
+  .check { display: flex; align-items: flex-start; font-weight: 500; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+    outline: 3px solid var(--ui-accent); outline-offset: 1px;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .service { display: grid; grid-template-columns: 1fr 100px 34px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .service label { margin-top: 0; }
+  .addon { display: grid; grid-template-columns: 1fr 72px; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .addon label { margin: 0; }
+  .addon label span { display: block; font-weight: 400; color: var(--panel-muted); font-size: 0.78rem; }
+
+  .edit-row {
+    display: grid; grid-template-columns: 1fr 90px 34px; gap: 6px;
+    border: 1px solid var(--field-border); border-radius: 8px; padding: 8px; margin-bottom: 8px;
+  }
+  .edit-row .detail { grid-column: 1 / -1; }
+  .edit-row input { padding: 6px 8px; font-size: 0.88rem; }
+
+  .icon-btn {
+    height: 36px; width: 34px; border: 1px solid var(--field-border);
+    background: var(--field-bg); color: var(--panel-muted);
+    border-radius: 6px; cursor: pointer; font-size: 1.1rem;
+  }
+  .icon-btn:hover { color: #c0392b; border-color: #c0392b; }
+  .add-btn, .sec-btn {
+    background: none; border: 1px dashed var(--field-border); color: var(--panel-head);
+    width: 100%; padding: 8px; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 600;
+  }
+  .sec-btn { border-style: solid; margin-bottom: 8px; text-align: center; display: block; }
+  .rush-note, .status { font-size: 0.82rem; color: var(--panel-muted); margin-top: 6px; min-height: 1.2em; }
+  .status.err { color: #c0392b; }
+  .sample-banner {
+    background: var(--field-bg); border-left: 4px solid var(--ui-accent);
+    padding: 8px 12px; border-radius: 4px; font-size: 0.82rem; margin-bottom: 18px;
+  }
+  .logo-preview { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .logo-preview img { max-height: 48px; max-width: 140px; background: #fff; border-radius: 4px; padding: 2px; }
+  .file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  .total-box { background: var(--total-bg); color: #fff; border-radius: 8px; padding: 16px 18px; margin: 8px 0 16px; }
+  .total-box .line { display: flex; justify-content: space-between; font-size: 0.9rem; opacity: 0.85; margin-bottom: 4px; }
+  .total-box .grand { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.25); }
+  .total-box .grand strong { font-size: 1.6rem; color: #8fe3d8; }
+  .export-btn {
+    width: 100%; background: var(--ui-accent); color: var(--ui-accent-text); border: 0; border-radius: 8px;
+    padding: 13px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+  }
+  .export-btn:hover { filter: brightness(1.07); }
+  .link-btn { margin-top: 12px; background: none; border: 0; color: var(--panel-muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; }
+
+  /* ---------- Letter ---------- */
+  .desk { padding: 40px 24px 60px; overflow-x: auto; }
+  .sheet {
+    --brand: #243B53;
+    --accent: #2E9C8F;
+    --ink: #1d2733;
+    --muted: #5d6b7a;
+    --line: #d4dde7;
+    background: #fff; color: var(--ink);
+    width: 8.5in; max-width: 100%; min-height: 11in; margin: 0 auto;
+    padding: 0.7in 0.8in 0.8in;
+    box-shadow: 0 2px 4px rgba(15,30,50,0.08), 0 14px 40px rgba(15,30,50,0.18);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    font-size: 11pt; line-height: 1.55;
+  }
+  .sans { font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .lh { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 3px solid var(--brand); }
+  .lh img { height: 62px; width: auto; max-width: 180px; object-fit: contain; flex: none; display: block; }
+  .lh .name { font-size: 17pt; font-weight: 700; color: var(--brand); letter-spacing: 0.02em; line-height: 1.15; }
+  .lh .addr { font-size: 8.5pt; color: var(--muted); margin-top: 3px; }
+  .accent-rule { height: 2px; background: var(--accent); margin-top: 3px; }
+  .meta { margin: 26px 0 18px; }
+  .meta p { margin: 0; }
+  .re { font-weight: 600; margin: 18px 0; }
+  .sheet h3 { font-size: 10pt; color: var(--brand); margin: 20px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--accent); }
+  .sheet p { margin: 0 0 10px; }
+  .sheet ul { margin: 4px 0 10px; padding-left: 22px; }
+  .small { font-size: 10pt; color: var(--muted); }
+
+  table.fees { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 8px 0 10px; }
+  table.fees th { background: var(--brand); color: #fff; text-align: left; padding: 6px 10px; font-weight: 600; }
+  table.fees th:last-child, table.fees td:last-child { text-align: right; white-space: nowrap; }
+  table.fees td { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  table.fees tr.sub td { font-weight: 600; background: color-mix(in srgb, var(--brand) 8%, white); }
+  table.fees tr.grand td { font-weight: 700; font-size: 10.5pt; border-top: 2px solid var(--brand); border-bottom: 0; color: var(--brand); }
+  .callout { background: color-mix(in srgb, var(--accent) 12%, white); border-left: 4px solid var(--accent); padding: 8px 12px; margin: 10px 0; font-size: 10.5pt; }
+
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 34px; break-inside: avoid; }
+  .sign .who { font-size: 9pt; font-weight: 700; color: var(--brand); margin-bottom: 30px; }
+  .sign .sigline { border-top: 1px solid var(--ink); padding-top: 3px; font-size: 9pt; color: var(--muted); margin-bottom: 22px; }
+  .letter-foot { margin-top: 30px; padding-top: 8px; border-top: 1px solid var(--accent); text-align: center; font-size: 8pt; color: var(--brand); }
+  .placeholder { color: #8a5a00; background: #fff3d6; padding: 0 3px; border-radius: 2px; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .panel { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--field-border); }
+    .sheet { padding: 0.45in 0.4in; min-height: auto; }
+  }
+
+  @page { size: letter; margin: 0.55in 0.7in; }
+  @media print {
+    body { background: #fff; }
+    .panel { display: none !important; }
+    .app { display: block; }
+    .desk { padding: 0; }
+    .sheet { box-shadow: none; width: auto; min-height: 0; padding: 0; margin: 0; }
+    .placeholder { background: none; color: inherit; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= PANEL ================= -->
+  <aside class="panel" aria-label="Controls">
+    <h1>Engagement Letter Generator</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabBill" aria-selected="true" aria-controls="paneBill">Client bill</button>
+      <button type="button" role="tab" id="tabSettings" aria-selected="false" aria-controls="paneSettings">Firm settings</button>
+    </div>
+
+    <!-- ---------- Client bill ---------- -->
+    <section id="paneBill" role="tabpanel" aria-labelledby="tabBill">
+      <fieldset>
+        <legend>Client</legend>
+        <label for="clientName">Client name(s)</label>
+        <input id="clientName" maxlength="120" autocomplete="off" placeholder="e.g. John &amp; Jane Smith">
+        <label for="addr1">Street address <span class="hint">(optional)</span></label>
+        <input id="addr1" maxlength="120" autocomplete="off">
+        <label for="addr2">City, state, ZIP <span class="hint">(optional)</span></label>
+        <input id="addr2" maxlength="120" autocomplete="off">
+        <div class="row">
+          <div><label for="taxYear">Tax year</label><input id="taxYear" type="number" min="2000" max="2100"></div>
+          <div><label for="letterDate">Letter date</label><input id="letterDate" type="date"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Returns &amp; fees</legend>
+        <p class="hint">Fees start at the price set in Firm settings. Raise a fee if the return is more complex.</p>
+        <div id="services"></div>
+        <button type="button" class="add-btn" id="addService">+ Add another return</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Additional items</legend>
+        <p class="hint">Priced per item. Enter how many of each to add.</p>
+        <div id="addons"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rush fee</legend>
+        <div class="row">
+          <div><label for="receivedDate">Info received</label><input id="receivedDate" type="date"></div>
+          <div><label for="dueDate">Return due date</label><input id="dueDate" type="date"></div>
+        </div>
+        <label for="rushMode">Rush fee</label>
+        <select id="rushMode">
+          <option value="auto">Calculate from dates</option>
+          <option value="none">No rush fee</option>
+          <option value="t1" id="optT1"></option>
+          <option value="t2" id="optT2"></option>
+        </select>
+        <div class="rush-note" id="rushNote"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Other charges</legend>
+        <label for="hours">Additional meeting / consulting hours <span class="hint" id="hourlyHint"></span></label>
+        <input id="hours" type="number" min="0" step="0.25" value="0">
+        <label for="priorBalance">Unpaid balance from previous year</label>
+        <input id="priorBalance" type="number" min="0" step="0.01" value="0">
+      </fieldset>
+
+      <fieldset>
+        <legend>Signed by</legend>
+        <label for="signer">Team member name</label>
+        <input id="signer" maxlength="120" autocomplete="off" placeholder="e.g. Pat Lee, CPA">
+      </fieldset>
+
+      <div class="total-box" aria-live="polite">
+        <div class="line"><span>Current year services</span><span id="sumCurrent">$0.00</span></div>
+        <div class="line" id="sumPriorRow"><span>Prior balance</span><span id="sumPrior">$0.00</span></div>
+        <div class="grand"><span>Total due</span><strong id="sumTotal">$0.00</strong></div>
+      </div>
+      <button type="button" class="export-btn" id="exportBtn">Export letter to PDF</button>
+      <p class="hint" style="margin-top:8px">In the print window, choose <b>Save as PDF</b> as the destination.</p>
+      <button type="button" class="link-btn" id="newClientBtn">Start a new client</button>
+    </section>
+
+    <!-- ---------- Firm settings ---------- -->
+    <section id="paneSettings" role="tabpanel" aria-labelledby="tabSettings" hidden>
+      <div class="sample-banner">The prices below are <b>samples</b>. Replace them with your own. Settings are saved in this browser only and never sent anywhere.</div>
+
+      <fieldset>
+        <legend>Firm details</legend>
+        <label for="setFirmName">Firm name</label>
+        <input id="setFirmName" maxlength="120" autocomplete="off" placeholder="Your Firm Name">
+        <label for="setFirmAddr1">Street address</label>
+        <input id="setFirmAddr1" maxlength="120" autocomplete="off">
+        <label for="setFirmAddr2">City, state, ZIP</label>
+        <input id="setFirmAddr2" maxlength="120" autocomplete="off">
+        <div class="row">
+          <div><label for="setFirmPhone">Phone</label><input id="setFirmPhone" maxlength="40" autocomplete="off"></div>
+          <div><label for="setFirmWeb">Email or website</label><input id="setFirmWeb" maxlength="120" autocomplete="off"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Branding</legend>
+        <label>Logo <span class="hint">(PNG, JPG, GIF, or WebP, under 500 KB)</span></label>
+        <label for="logoFile" class="sec-btn">Choose logo file…</label>
+        <input id="logoFile" class="file-hidden" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <div class="logo-preview" id="logoPreviewWrap" hidden>
+          <img id="logoPreview" alt="Current logo">
+          <button type="button" class="link-btn" id="removeLogo" style="margin:0">Remove logo</button>
+        </div>
+        <div class="status" id="logoStatus"></div>
+        <div class="row">
+          <div><label for="setPrimary">Main color</label><input id="setPrimary" type="color"></div>
+          <div><label for="setAccent">Accent color</label><input id="setAccent" type="color"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Return types</legend>
+        <p class="hint">Name, starting price, and a short description for the letter.</p>
+        <div id="editServices"></div>
+        <button type="button" class="add-btn" id="addSetService">+ Add return type</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Additional items</legend>
+        <p class="hint">Per-item charges such as extra schedules or K-1s.</p>
+        <div id="editAddons"></div>
+        <button type="button" class="add-btn" id="addSetAddon">+ Add item</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rush fees</legend>
+        <div class="row">
+          <div><label for="setT1Days">Tier 1: within (days)</label><input id="setT1Days" type="number" min="1" max="90" step="1"></div>
+          <div><label for="setT1Fee">Tier 1 fee ($)</label><input id="setT1Fee" type="number" min="0" step="1"></div>
+        </div>
+        <div class="row">
+          <div><label for="setT2Days">Tier 2: within (days)</label><input id="setT2Days" type="number" min="0" max="89" step="1"></div>
+          <div><label for="setT2Fee">Tier 2 fee ($)</label><input id="setT2Fee" type="number" min="0" step="1"></div>
+        </div>
+        <p class="hint" style="margin-top:6px">Tier 2 should be the shorter window with the higher fee. Set both fees to 0 to turn rush fees off.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Meetings</legend>
+        <div class="row">
+          <div><label for="setIncluded">Included meeting (minutes)</label><input id="setIncluded" type="number" min="0" max="600" step="5"></div>
+          <div><label for="setHourly">Hourly rate ($)</label><input id="setHourly" type="number" min="0" step="1"></div>
+        </div>
+        <p class="hint" style="margin-top:6px">Set the included meeting to 0 if none is included.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Payment &amp; policies</legend>
+        <label for="setPay">Payment methods accepted</label>
+        <input id="setPay" maxlength="200">
+        <label class="check"><input type="checkbox" id="setPolicyPrior">Require any prior-year balance and prepayment before work begins</label>
+        <label class="check"><input type="checkbox" id="setPolicyCopy">Release the client copy of the return only after full payment</label>
+        <label for="setFeeNote">Note under the fee table</label>
+        <textarea id="setFeeNote" maxlength="600"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Backup</legend>
+        <button type="button" class="sec-btn" id="exportSettings">Export settings file</button>
+        <label for="importFile" class="sec-btn">Import settings file…</label>
+        <input id="importFile" class="file-hidden" type="file" accept="application/json,.json">
+        <button type="button" class="link-btn" id="resetSettings">Reset to sample settings</button>
+        <div class="status" id="saveStatus"></div>
+      </fieldset>
+    </section>
+  </aside>
+
+  <!-- ================= LETTER ================= -->
+  <main class="desk">
+    <article class="sheet" id="letter">
+      <header class="lh">
+        <img id="L_logo" alt="" hidden>
+        <div class="sans">
+          <div class="name" id="L_firmName"></div>
+          <div class="addr" id="L_firmAddr"></div>
+        </div>
+      </header>
+      <div class="accent-rule"></div>
+
+      <div class="meta">
+        <p id="L_date"></p><br>
+        <p id="L_name"></p>
+        <p id="L_addr1"></p>
+        <p id="L_addr2"></p>
+      </div>
+
+      <p class="re">Re: Engagement for <span class="L_year"></span> tax preparation services</p>
+      <p>Dear <span id="L_salutation"></span>,</p>
+      <p>Thank you for choosing <span class="L_firm"></span>. This letter confirms the terms of our engagement and describes the services we will provide for tax year <span class="L_year"></span>.</p>
+
+      <h3 class="sans">Scope of services</h3>
+      <p>We will prepare the following return(s) using the information you provide:</p>
+      <ul id="L_services"></ul>
+      <p id="L_scopePara"></p>
+
+      <h3 class="sans">Your responsibilities</h3>
+      <p>You are responsible for providing complete and accurate information in a timely manner, for keeping the records that support your return, and for reviewing your completed return before signing it. You remain responsible for the accuracy of the return filed.</p>
+
+      <h3 class="sans">Fees</h3>
+      <table class="fees sans">
+        <thead><tr><th>Description</th><th>Amount</th></tr></thead>
+        <tbody id="L_feeRows"></tbody>
+      </table>
+      <p class="small" id="L_feeNote"></p>
+      <div id="L_rushPara"></div>
+
+      <h3 class="sans">Payment terms</h3>
+      <p id="L_payPara"></p>
+      <div id="L_balancePara"></div>
+
+      <h3 class="sans">Acceptance</h3>
+      <p>If these terms reflect your understanding, please sign below and return a copy to our office. We look forward to working with you.</p>
+      <p style="margin-top:16px">Sincerely,</p>
+
+      <div class="sign">
+        <div>
+          <div class="who sans L_firm"></div>
+          <div class="sigline sans" id="L_signer">Signature</div>
+          <div class="sigline sans">Date</div>
+        </div>
+        <div>
+          <div class="who sans">Accepted by client</div>
+          <div class="sigline sans" id="L_clientSig">Signature</div>
+          <div class="sigline sans">Date</div>
+        </div>
+      </div>
+      <div class="letter-foot sans" id="L_foot"></div>
+    </article>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const money = n => "$" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ph = t => `<span class="placeholder">${esc(t)}</span>`;
+const uid = () => "i" + Math.random().toString(36).slice(2, 10);
+const num = (v, min, max, def = 0) => { const n = parseFloat(v); return isNaN(n) ? def : Math.min(max, Math.max(min, n)); };
+const str = (v, max = 200) => (typeof v === "string" ? v : "").slice(0, max);
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const LOGO_RE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
+const STORE_KEY = "engagementLetterGenerator.settings.v1";
+
+function parseDate(v) { if (!v) return null; const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); }
+function fmtDate(d) { return d ? d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : ""; }
+function isoDate(t) { return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
+
+/* ================= Settings ================= */
+const DEFAULTS = {
+  firm: { name: "", addr1: "", addr2: "", phone: "", web: "" },
+  logo: "",
+  primary: "#243B53",
+  accent: "#2E9C8F",
+  services: [
+    { name: "Individual Return (Form 1040)", detail: "Federal and state individual return without additional schedules", price: 300 },
+    { name: "Individual Return with Schedules", detail: "Form 1040 with one or more supporting schedules", price: 450 },
+    { name: "Business Return", detail: "Partnership, S corporation, or C corporation return", price: 900 }
+  ],
+  addons: [
+    { name: "Schedule A", detail: "Itemized deductions", price: 100 },
+    { name: "Schedule B", detail: "Interest and ordinary dividends", price: 100 },
+    { name: "Schedule C", detail: "Profit or loss from business", price: 100 },
+    { name: "Schedule D", detail: "Capital gains and losses", price: 100 },
+    { name: "Schedule E", detail: "Supplemental income and loss", price: 100 },
+    { name: "Schedule K-1, simple", detail: "No additional forms required", price: 40 },
+    { name: "Schedule K-1, with additional forms", detail: "Requires additional forms", price: 75 }
+  ],
+  rush: { t1Days: 10, t1Fee: 250, t2Days: 5, t2Fee: 400 },
+  hourly: 150,
+  includedMin: 30,
+  payMethods: "check, cash, and credit or debit card",
+  policyPrior: true,
+  policyCopy: true,
+  feeNote: "Preparation fees reflect our current pricing schedule. If your return proves more complex than anticipated, we will discuss any change in fees with you before proceeding."
+};
+
+/* Every settings object (saved, imported, or default) passes through here: only known fields, typed and length-capped. */
+function sanitize(o) {
+  o = (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
+  const f = (o.firm && typeof o.firm === "object") ? o.firm : {};
+  const list = (arr, fallback) => (Array.isArray(arr) ? arr : fallback).slice(0, 40).map(x => ({
+    id: uid(),
+    name: str(x && x.name, 120),
+    detail: str(x && x.detail, 200),
+    price: num(x && x.price, 0, 1e6)
+  }));
+  const r = (o.rush && typeof o.rush === "object") ? o.rush : DEFAULTS.rush;
+  const services = list(o.services, DEFAULTS.services);
+  return {
+    firm: { name: str(f.name, 120), addr1: str(f.addr1, 120), addr2: str(f.addr2, 120), phone: str(f.phone, 40), web: str(f.web, 120) },
+    logo: (typeof o.logo === "string" && o.logo.length < 1500000 && LOGO_RE.test(o.logo)) ? o.logo : "",
+    primary: COLOR_RE.test(o.primary) ? o.primary : DEFAULTS.primary,
+    accent: COLOR_RE.test(o.accent) ? o.accent : DEFAULTS.accent,
+    services: services.length ? services : list(DEFAULTS.services),
+    addons: list(o.addons, DEFAULTS.addons),
+    rush: {
+      t1Days: Math.round(num(r.t1Days, 1, 90, 10)),
+      t1Fee: num(r.t1Fee, 0, 1e6, 0),
+      t2Days: Math.round(num(r.t2Days, 0, 89, 5)),
+      t2Fee: num(r.t2Fee, 0, 1e6, 0)
+    },
+    hourly: num(o.hourly, 0, 1e5, 0),
+    includedMin: Math.round(num(o.includedMin, 0, 600, 0)),
+    payMethods: typeof o.payMethods === "string" ? o.payMethods.slice(0, 200) : DEFAULTS.payMethods,
+    policyPrior: typeof o.policyPrior === "boolean" ? o.policyPrior : true,
+    policyCopy: typeof o.policyCopy === "boolean" ? o.policyCopy : true,
+    feeNote: typeof o.feeNote === "string" ? o.feeNote.slice(0, 600) : DEFAULTS.feeNote
+  };
+}
+
+let settings;
+try {
+  const raw = localStorage.getItem(STORE_KEY);
+  settings = sanitize(raw ? JSON.parse(raw) : DEFAULTS);
+} catch (e) {
+  settings = sanitize(DEFAULTS);
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(settings));
+    setStatus("saveStatus", "Settings saved in this browser.");
+  } catch (e) {
+    setStatus("saveStatus", "Couldn’t save in this browser (storage is full or turned off). Use Export settings file to keep a copy.", true);
+  }
+}
+function setStatus(id, msg, isErr = false) {
+  const el = $(id);
+  el.textContent = msg;
+  el.classList.toggle("err", isErr);
+}
+
+/* ================= Settings form ================= */
+const SIMPLE_FIELDS = [
+  ["setFirmName",  v => settings.firm.name = str(v, 120),  () => settings.firm.name],
+  ["setFirmAddr1", v => settings.firm.addr1 = str(v, 120), () => settings.firm.addr1],
+  ["setFirmAddr2", v => settings.firm.addr2 = str(v, 120), () => settings.firm.addr2],
+  ["setFirmPhone", v => settings.firm.phone = str(v, 40),  () => settings.firm.phone],
+  ["setFirmWeb",   v => settings.firm.web = str(v, 120),   () => settings.firm.web],
+  ["setPrimary",   v => { if (COLOR_RE.test(v)) settings.primary = v; }, () => settings.primary],
+  ["setAccent",    v => { if (COLOR_RE.test(v)) settings.accent = v; },  () => settings.accent],
+  ["setT1Days",    v => settings.rush.t1Days = Math.round(num(v, 1, 90, 10)), () => settings.rush.t1Days],
+  ["setT1Fee",     v => settings.rush.t1Fee = num(v, 0, 1e6, 0), () => settings.rush.t1Fee],
+  ["setT2Days",    v => settings.rush.t2Days = Math.round(num(v, 0, 89, 5)), () => settings.rush.t2Days],
+  ["setT2Fee",     v => settings.rush.t2Fee = num(v, 0, 1e6, 0), () => settings.rush.t2Fee],
+  ["setIncluded",  v => settings.includedMin = Math.round(num(v, 0, 600, 0)), () => settings.includedMin],
+  ["setHourly",    v => settings.hourly = num(v, 0, 1e5, 0), () => settings.hourly],
+  ["setPay",       v => settings.payMethods = str(v, 200), () => settings.payMethods],
+  ["setFeeNote",   v => settings.feeNote = str(v, 600), () => settings.feeNote]
+];
+
+function fillSettingsForm() {
+  SIMPLE_FIELDS.forEach(([id, , get]) => $(id).value = get());
+  $("setPolicyPrior").checked = settings.policyPrior;
+  $("setPolicyCopy").checked = settings.policyCopy;
+  buildEditor("editServices", settings.services, true);
+  buildEditor("editAddons", settings.addons, false);
+  updateLogoPreview();
+}
+
+function buildEditor(containerId, items, keepOne) {
+  const box = $(containerId);
+  box.innerHTML = "";
+  items.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "edit-row";
+    row.innerHTML = `
+      <input class="nm" maxlength="120" aria-label="Name" placeholder="Name">
+      <input class="pr" type="number" min="0" step="1" aria-label="Price in dollars" placeholder="Price">
+      <button type="button" class="icon-btn" aria-label="Remove" title="Remove">×</button>
+      <input class="detail" maxlength="200" aria-label="Description" placeholder="Short description (optional)">`;
+    const nm = row.querySelector(".nm"), pr = row.querySelector(".pr"), dt = row.querySelector(".detail");
+    nm.value = item.name; pr.value = item.price; dt.value = item.detail;
+    nm.addEventListener("input", () => { item.name = str(nm.value, 120); afterListChange(); });
+    dt.addEventListener("input", () => { item.detail = str(dt.value, 200); afterListChange(); });
+    pr.addEventListener("input", () => { item.price = num(pr.value, 0, 1e6, 0); afterListChange(); });
+    row.querySelector(".icon-btn").addEventListener("click", () => {
+      if (keepOne && items.length <= 1) return;
+      items.splice(items.indexOf(item), 1);
+      buildEditor(containerId, items, keepOne);
+      afterListChange();
+    });
+    box.appendChild(row);
+  });
+}
+
+function afterListChange() {
+  save();
+  refreshServiceSelects();
+  buildAddonInputs();
+  render();
+}
+
+function updateLogoPreview() {
+  const has = !!settings.logo;
+  $("logoPreviewWrap").hidden = !has;
+  if (has) $("logoPreview").src = settings.logo; else $("logoPreview").removeAttribute("src");
+}
+
+/* ================= Client bill form ================= */
+function serviceLabel(s) { return s.name || "Untitled return type"; }
+
+function addServiceRow(serviceId) {
+  const svc = settings.services.find(s => s.id === serviceId) || settings.services[0];
+  const wrap = document.createElement("div");
+  wrap.className = "service";
+  const id = uid();
+  wrap.innerHTML = `
+    <div><label for="${id}">Return type</label><select id="${id}" class="svc-type"></select></div>
+    <div><label for="${id}f">Fee ($)</label><input id="${id}f" class="svc-fee" type="number" min="0" step="1"></div>
+    <button type="button" class="icon-btn" aria-label="Remove this return" title="Remove">×</button>`;
+  const sel = wrap.querySelector(".svc-type"), fee = wrap.querySelector(".svc-fee");
+  fillServiceOptions(sel);
+  sel.value = svc.id;
+  fee.value = svc.price;
+  sel.addEventListener("change", () => {
+    const s = settings.services.find(x => x.id === sel.value);
+    fee.value = s ? s.price : 0;
+    fee.dataset.touched = "";
+    render();
+  });
+  fee.addEventListener("input", () => { fee.dataset.touched = "1"; render(); });
+  wrap.querySelector(".icon-btn").addEventListener("click", () => {
+    if (document.querySelectorAll(".service").length > 1) { wrap.remove(); render(); }
+  });
+  $("services").appendChild(wrap);
+}
+
+function fillServiceOptions(sel) {
+  sel.innerHTML = settings.services.map(s => `<option value="${s.id}">${esc(serviceLabel(s))}</option>`).join("");
+}
+
+function refreshServiceSelects() {
+  document.querySelectorAll(".service").forEach(row => {
+    const sel = row.querySelector(".svc-type"), fee = row.querySelector(".svc-fee");
+    const cur = sel.value;
+    fillServiceOptions(sel);
+    const still = settings.services.find(s => s.id === cur);
+    sel.value = still ? cur : settings.services[0].id;
+    if (!still || !fee.dataset.touched) {
+      fee.value = (still || settings.services[0]).price;
+      fee.dataset.touched = "";
+    }
+  });
+}
+
+function buildAddonInputs() {
+  const qty = {};
+  document.querySelectorAll(".addon-qty").forEach(el => qty[el.dataset.id] = el.value);
+  $("addons").innerHTML = settings.addons.length
+    ? settings.addons.map(a => `
+      <div class="addon">
+        <label for="q${a.id}">${esc(a.name || "Untitled item")}<span>${a.detail ? esc(a.detail) + " – " : ""}${money(a.price)} each</span></label>
+        <input id="q${a.id}" class="addon-qty" data-id="${a.id}" type="number" min="0" max="50" step="1" value="${esc(qty[a.id] || 0)}">
+      </div>`).join("")
+    : `<p class="hint">No additional items set up. Add them in Firm settings.</p>`;
+  document.querySelectorAll(".addon-qty").forEach(el => el.addEventListener("input", render));
+}
+
+function getServices() {
+  return [...document.querySelectorAll(".service")].map(row => {
+    const s = settings.services.find(x => x.id === row.querySelector(".svc-type").value) || settings.services[0];
+    return { name: serviceLabel(s), detail: s.detail, fee: num(row.querySelector(".svc-fee").value, 0, 1e7, 0) };
+  });
+}
+
+function getAddons() {
+  return settings.addons.map(a => {
+    const el = $("q" + a.id);
+    const raw = el ? parseInt(el.value, 10) : 0;
+    const qty = Math.min(50, Math.max(0, isNaN(raw) ? 0 : raw));
+    return { name: a.name || "Untitled item", detail: a.detail, price: a.price, qty, amount: qty * a.price };
+  }).filter(a => a.qty > 0);
+}
+
+function rushTiers() {
+  const r = settings.rush;
+  const t1Days = r.t1Days;
+  const t2Days = Math.min(r.t2Days, t1Days - 1);
+  return { t1Days, t2Days, t1Fee: r.t1Fee, t2Fee: r.t2Fee };
+}
+
+function getRush() {
+  const t = rushTiers();
+  const mode = $("rushMode").value;
+  const rec = parseDate($("receivedDate").value);
+  const due = parseDate($("dueDate").value);
+  const days = (rec && due) ? Math.round((due - rec) / 86400000) : null;
+  let tier = null;
+  if (mode === "auto" && days !== null) {
+    if (days <= t.t2Days) tier = "t2";
+    else if (days <= t.t1Days) tier = "t1";
+  } else if (mode === "t1" || mode === "t2") {
+    tier = mode;
+  }
+  const amount = tier === "t2" ? t.t2Fee : tier === "t1" ? t.t1Fee : 0;
+  let note = "";
+  if (days !== null) {
+    const n = Math.abs(days);
+    note = days < 0 ? `Information received ${n} day${n === 1 ? "" : "s"} after the due date.`
+                    : `Information received ${n} day${n === 1 ? "" : "s"} before the due date.`;
+  } else if (mode === "auto") {
+    note = "Enter both dates to calculate the rush fee.";
+  }
+  const tierText = tier === "t2"
+    ? `information received ${t.t2Days} or fewer days before the due date`
+    : tier === "t1" ? `information received ${t.t2Days + 1}–${t.t1Days} days before the due date` : "";
+  return { amount, days, due, note, tierText };
+}
+
+/* ================= Render letter ================= */
+function render() {
+  const firm = settings.firm;
+  const firmHTML = firm.name ? esc(firm.name) : ph("Your Firm Name");
+  const name = $("clientName").value.trim();
+  const yr = parseInt($("taxYear").value, 10);
+  const year = (yr >= 2000 && yr <= 2100) ? String(yr) : "____";
+  const services = getServices();
+  const addons = getAddons();
+  const rush = getRush();
+  const t = rushTiers();
+  const hours = num($("hours").value, 0, 1000, 0);
+  const consult = hours * settings.hourly;
+  const prior = num($("priorBalance").value, 0, 1e7, 0);
+
+  const current = services.reduce((a, s) => a + s.fee, 0) + addons.reduce((a, x) => a + x.amount, 0) + rush.amount + consult;
+  const total = current + prior;
+
+  // Panel bits
+  $("optT1").textContent = `Within ${t.t1Days} days (+${money(t.t1Fee)})`;
+  $("optT2").textContent = `Within ${t.t2Days} days (+${money(t.t2Fee)})`;
+  $("rushNote").textContent = rush.note + (rush.amount ? `  Rush fee: ${money(rush.amount)}.` : "");
+  $("hourlyHint").textContent = settings.includedMin > 0
+    ? `(${money(settings.hourly)}/hr, beyond the included ${settings.includedMin} minutes)`
+    : `(${money(settings.hourly)}/hr)`;
+  $("sumCurrent").textContent = money(current);
+  $("sumPrior").textContent = money(prior);
+  $("sumPriorRow").style.display = prior > 0 ? "flex" : "none";
+  $("sumTotal").textContent = money(total);
+
+  // Branding
+  const sheet = $("letter");
+  sheet.style.setProperty("--brand", settings.primary);
+  sheet.style.setProperty("--accent", settings.accent);
+  const logo = $("L_logo");
+  if (settings.logo) { logo.src = settings.logo; logo.alt = firm.name ? `${firm.name} logo` : "Firm logo"; logo.hidden = false; }
+  else { logo.removeAttribute("src"); logo.hidden = true; }
+  $("L_firmName").innerHTML = firmHTML;
+  const contact = [firm.addr1, firm.addr2, firm.phone, firm.web].map(s => s.trim()).filter(Boolean);
+  $("L_firmAddr").textContent = contact.join("  |  ");
+  $("L_foot").textContent = [firm.name.trim(), ...contact].filter(Boolean).join("  |  ");
+  document.querySelectorAll(".L_firm").forEach(el => el.innerHTML = firmHTML);
+
+  // Client
+  $("L_date").textContent = fmtDate(parseDate($("letterDate").value));
+  $("L_name").innerHTML = name ? esc(name) : ph("Client name");
+  $("L_addr1").textContent = $("addr1").value.trim();
+  $("L_addr2").textContent = $("addr2").value.trim();
+  document.querySelectorAll(".L_year").forEach(el => el.textContent = year);
+  $("L_salutation").innerHTML = name ? esc(name) : ph("Client name");
+  $("L_clientSig").textContent = name ? `Signature – ${name}` : "Signature";
+  const signer = $("signer").value.trim();
+  $("L_signer").textContent = signer ? `Signature – ${signer}` : "Signature";
+
+  // Scope
+  const detail = d => d ? `<br><span class="small">${esc(d)}</span>` : "";
+  $("L_services").innerHTML =
+    services.map(s => `<li>${esc(s.name)}${detail(s.detail)}</li>`).join("") +
+    addons.map(a => `<li>${esc(a.name)}${a.qty > 1 ? ` (×${a.qty})` : ""}${detail(a.detail)}</li>`).join("");
+
+  let scope = "We will not audit or independently verify the information you give us, though we may ask you to clarify or supply additional documents.";
+  if (settings.includedMin > 0) scope += ` Your engagement includes one ${settings.includedMin}-minute meeting with a member of our team, which may be used as either an intake or an outtake meeting.`;
+  if (settings.hourly > 0) scope += ` ${settings.includedMin > 0 ? "Additional meetings" : "Meetings"}, tax projections, tax planning, and other consultations are billed at ${money(settings.hourly)} per hour.`;
+  $("L_scopePara").textContent = scope;
+
+  // Fees
+  let rows = services.map(s => `<tr><td>${esc(s.name)}</td><td>${money(s.fee)}</td></tr>`).join("");
+  rows += addons.map(a => `<tr><td>${esc(a.name)}${a.detail ? " – " + esc(a.detail) : ""}${a.qty > 1 ? ` (${a.qty} × ${money(a.price)})` : ""}</td><td>${money(a.amount)}</td></tr>`).join("");
+  if (rush.amount) rows += `<tr><td>Rush fee (${esc(rush.tierText)})</td><td>${money(rush.amount)}</td></tr>`;
+  if (consult) rows += `<tr><td>Additional meetings &amp; consulting (${esc(hours)} hr${hours === 1 ? "" : "s"} at ${money(settings.hourly)}/hr)</td><td>${money(consult)}</td></tr>`;
+  if (prior > 0) {
+    rows += `<tr class="sub"><td>Total for ${esc(year)} services</td><td>${money(current)}</td></tr>`;
+    rows += `<tr><td>Unpaid balance from previous year</td><td>${money(prior)}</td></tr>`;
+  }
+  rows += `<tr class="grand"><td>Total due</td><td>${money(total)}</td></tr>`;
+  $("L_feeRows").innerHTML = rows;
+  $("L_feeNote").textContent = settings.feeNote;
+
+  // Rush paragraph
+  if (rush.amount) {
+    const when = (rush.days !== null && rush.due && rush.days >= 0)
+      ? `Because your information was received ${rush.days} day${rush.days === 1 ? "" : "s"} before the ${fmtDate(rush.due)} due date, `
+      : "Because your information was received close to the filing deadline, ";
+    $("L_rushPara").innerHTML = `<p>${esc(when)}a rush fee of ${money(rush.amount)} applies in addition to the preparation fee. Preparing a last-minute return takes a significant amount of additional work.</p>`;
+  } else {
+    $("L_rushPara").innerHTML = "";
+  }
+
+  // Payment
+  let pay = settings.payMethods.trim() ? `We accept ${settings.payMethods.trim().replace(/\.$/, "")}.` : "";
+  if (settings.policyCopy) pay += `${pay ? " " : ""}Your copy of the final return will be provided once payment has been made in full.`;
+  $("L_payPara").textContent = pay;
+  $("L_payPara").hidden = !pay;
+
+  if (prior > 0) {
+    $("L_balancePara").innerHTML = settings.policyPrior
+      ? `<div class="callout">Our records show an unpaid balance of <b>${money(prior)}</b> from the previous year. Under our policy, this balance and prepayment for your ${esc(year)} services (<b>${money(current)}</b>) must be received before we begin work on your return, for a total of <b>${money(total)}</b>.</div>`
+      : `<div class="callout">Our records show an unpaid balance of <b>${money(prior)}</b> from the previous year, which is included in the total above.</div>`;
+  } else {
+    $("L_balancePara").innerHTML = "";
+  }
+}
+
+/* ================= Wiring ================= */
+function selectTab(which) {
+  const bill = which === "bill";
+  $("tabBill").setAttribute("aria-selected", String(bill));
+  $("tabSettings").setAttribute("aria-selected", String(!bill));
+  $("paneBill").hidden = !bill;
+  $("paneSettings").hidden = bill;
+}
+$("tabBill").addEventListener("click", () => selectTab("bill"));
+$("tabSettings").addEventListener("click", () => selectTab("settings"));
+
+SIMPLE_FIELDS.forEach(([id, set]) => $(id).addEventListener("input", e => { set(e.target.value); save(); render(); }));
+$("setPolicyPrior").addEventListener("change", e => { settings.policyPrior = e.target.checked; save(); render(); });
+$("setPolicyCopy").addEventListener("change", e => { settings.policyCopy = e.target.checked; save(); render(); });
+
+$("addSetService").addEventListener("click", () => {
+  if (settings.services.length >= 40) return;
+  settings.services.push({ id: uid(), name: "", detail: "", price: 0 });
+  buildEditor("editServices", settings.services, true);
+  afterListChange();
+});
+$("addSetAddon").addEventListener("click", () => {
+  if (settings.addons.length >= 40) return;
+  settings.addons.push({ id: uid(), name: "", detail: "", price: 0 });
+  buildEditor("editAddons", settings.addons, false);
+  afterListChange();
+});
+
+// Logo upload: images only, size-capped, stored as an embedded data URL (never uploaded anywhere)
+$("logoFile").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) { setStatus("logoStatus", "Please choose a PNG, JPG, GIF, or WebP image.", true); return; }
+  if (file.size > 500 * 1024) { setStatus("logoStatus", "That image is over 500 KB. Please use a smaller file.", true); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (typeof reader.result === "string" && LOGO_RE.test(reader.result)) {
+      settings.logo = reader.result;
+      setStatus("logoStatus", "Logo added.");
+      updateLogoPreview(); save(); render();
+    } else {
+      setStatus("logoStatus", "That file couldn’t be read as an image.", true);
+    }
+  };
+  reader.onerror = () => setStatus("logoStatus", "That file couldn’t be read.", true);
+  reader.readAsDataURL(file);
+});
+$("removeLogo").addEventListener("click", () => {
+  settings.logo = ""; setStatus("logoStatus", "Logo removed."); updateLogoPreview(); save(); render();
+});
+
+// Settings backup
+$("exportSettings").addEventListener("click", () => {
+  const plain = JSON.parse(JSON.stringify(settings));
+  plain.services.forEach(s => delete s.id);
+  plain.addons.forEach(a => delete a.id);
+  const blob = new Blob([JSON.stringify(plain, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "engagement-letter-settings.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus("saveStatus", "Settings file exported. It contains firm settings only, no client information.");
+});
+$("importFile").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { setStatus("saveStatus", "That file is too large to be a settings file.", true); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      settings = sanitize(JSON.parse(String(reader.result)));
+      fillSettingsForm(); afterListChange();
+      setStatus("saveStatus", "Settings imported and saved.");
+    } catch (err) {
+      setStatus("saveStatus", "That file isn’t a valid settings file.", true);
+    }
+  };
+  reader.readAsText(file);
+});
+$("resetSettings").addEventListener("click", () => {
+  if (!confirm("Replace all firm settings with the sample settings? Export a copy first if you want to keep yours.")) return;
+  settings = sanitize(DEFAULTS);
+  fillSettingsForm(); afterListChange();
+  setStatus("logoStatus", "");
+});
+
+// Client bill
+function defaultTaxYear() { const n = new Date(); return n.getMonth() >= 9 ? n.getFullYear() : n.getFullYear() - 1; }
+function newClient() {
+  ["clientName", "addr1", "addr2", "receivedDate", "signer"].forEach(id => $(id).value = "");
+  $("taxYear").value = defaultTaxYear();
+  $("letterDate").value = isoDate(new Date());
+  $("dueDate").value = `${defaultTaxYear() + 1}-04-15`;
+  $("rushMode").value = "auto";
+  $("hours").value = 0;
+  $("priorBalance").value = 0;
+  $("services").innerHTML = "";
+  addServiceRow(settings.services[0].id);
+  document.querySelectorAll(".addon-qty").forEach(el => el.value = 0);
+  render();
+}
+$("taxYear").addEventListener("input", () => {
+  const y = parseInt($("taxYear").value, 10);
+  if (y >= 2000 && y <= 2100) $("dueDate").value = `${y + 1}-04-15`;
+  render();
+});
+$("addService").addEventListener("click", () => { addServiceRow(settings.services[0].id); render(); });
+$("newClientBtn").addEventListener("click", () => { newClient(); $("clientName").focus(); });
+["clientName", "addr1", "addr2", "letterDate", "receivedDate", "dueDate", "rushMode", "hours", "priorBalance", "signer"]
+  .forEach(id => $(id).addEventListener("input", render));
+
+$("exportBtn").addEventListener("click", () => {
+  const clean = s => s.replace(/[\\/:*?"<>|]/g, "").trim().slice(0, 80);
+  const original = document.title;
+  const parts = ["Engagement Letter", clean($("clientName").value) || "Client", clean($("taxYear").value)].filter(Boolean);
+  document.title = parts.join(" – ");
+  window.print();
+  setTimeout(() => { document.title = original; }, 500);
+});
+
+fillSettingsForm();
+buildAddonInputs();
+newClient();
+</script>
+</body>
+</html>
